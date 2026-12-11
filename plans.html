@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel Plans - TravelSafe</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>TravelSafe Risk</strong><nav id="nav"></nav></header>
+<main>
+  <div class="card">
+    <h1>Travel Plan</h1>
+    <div class="row"><select id="dest"></select><input id="start" type="date"><input id="end" type="date"></div>
+    <div class="row"><textarea id="notes" placeholder="Notes (optional, max 500 characters)"></textarea></div>
+    <div class="row"><button id="save">Save plan</button></div>
+    <p class="error" id="error"></p>
+  </div>
+  <div class="card">
+    <h2>Saved plans</h2>
+    <table><thead><tr><th>Destination</th><th>Dates</th><th>Notes</th><th></th></tr></thead><tbody id="plans"></tbody></table>
+  </div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  const user = requireLogin();
+  if (user) renderNav(user);
+  const names = {};
+
+  async function load() {
+    const { destinations } = await api('/destinations');
+    dest.innerHTML = destinations.map((d) => { names[d.id] = d.name; return `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}, ${escapeHtml(d.country)}</option>`; }).join('');
+    const preset = new URLSearchParams(location.search).get('destination');
+    if (preset) dest.value = preset;
+    await refresh();
+  }
+
+  async function refresh() {
+    const { plans } = await api('/user/plans');
+    plans.sort((a, b) => a.startDate.localeCompare(b.startDate));
+    document.getElementById('plans').innerHTML = plans.map((p) => `
+      <tr><td>${escapeHtml(names[p.destinationId] || p.destinationId)}</td>
+      <td>${escapeHtml(p.startDate)} to ${escapeHtml(p.endDate)}</td>
+      <td>${escapeHtml(p.notes)}</td>
+      <td><button class="danger" data-id="${p.id}">Delete</button></td></tr>`).join('')
+      || '<tr><td colspan="4" class="muted">No plans yet.</td></tr>';
+  }
+
+  save.onclick = async () => {
+    error.textContent = '';
+    try {
+      await api('/user/plans', { method: 'POST', body: { destinationId: dest.value, startDate: start.value, endDate: end.value, notes: notes.value } });
+      notes.value = '';
+      await refresh();
+    } catch (err) { error.textContent = err.message; }
+  };
+  document.getElementById('plans').onclick = async (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    await api(`/user/plans/${id}`, { method: 'DELETE' });
+    await refresh();
+  };
+  load().catch((err) => error.textContent = err.message);
+</script>
+</body></html>

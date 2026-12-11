@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TravelSafe Risk - Login</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>TravelSafe Risk</strong></header>
+<main>
+  <div class="card" style="max-width:420px;margin:40px auto;">
+    <h1 id="title">Login</h1>
+    <form id="form">
+      <div class="row" id="nameRow" style="display:none"><input id="name" placeholder="Full name"></div>
+      <div class="row"><input id="email" type="email" placeholder="Email" required></div>
+      <div class="row"><input id="password" type="password" placeholder="Password (min 8 characters)" required></div>
+      <div class="row"><button type="submit" id="submit">Login</button></div>
+      <p class="error" id="error"></p>
+    </form>
+    <p class="muted">No account? <a href="#" id="toggle">Register</a></p>
+  </div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  let mode = 'login';
+  if (API.token()) location.href = API.user()?.role === 'admin' ? '/admin.html' : '/dashboard.html';
+  document.getElementById('toggle').onclick = (e) => {
+    e.preventDefault();
+    mode = mode === 'login' ? 'register' : 'login';
+    document.getElementById('title').textContent = mode === 'login' ? 'Login' : 'Register';
+    document.getElementById('submit').textContent = mode === 'login' ? 'Login' : 'Create account';
+    document.getElementById('nameRow').style.display = mode === 'register' ? 'flex' : 'none';
+    e.target.textContent = mode === 'login' ? 'Register' : 'Login';
+  };
+  document.getElementById('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const error = document.getElementById('error');
+    error.textContent = '';
+    const body = { email: email.value, password: password.value };
+    if (mode === 'register') body.name = name.value;
+    try {
+      const data = await api(mode === 'login' ? '/auth/login' : '/auth/register', { method: 'POST', body });
+      API.setSession(data.token, data.user);
+      location.href = data.user.role === 'admin' ? '/admin.html' : '/dashboard.html';
+    } catch (err) { error.textContent = err.message; }
+  };
+</script>
+</body></html>

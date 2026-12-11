@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notifications - TravelSafe</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>TravelSafe Risk</strong><nav id="nav"></nav></header>
+<main>
+  <div class="card">
+    <h1>Notifications</h1>
+    <p class="muted">Real-time destination warnings for your subscriptions.</p>
+    <div id="items"></div>
+  </div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  const user = requireLogin();
+  if (user) renderNav(user);
+
+  async function load() {
+    const { notifications } = await api('/user/notifications');
+    items.innerHTML = notifications.map((n) => `
+      <div class="card" style="margin-bottom:10px;${n.read ? 'opacity:.7' : ''}">
+        <div class="row" style="justify-content:space-between"><strong>${escapeHtml(n.subject)}</strong><span class="muted">${new Date(n.timestamp).toLocaleString()}</span></div>
+        <p>${escapeHtml(n.body)}</p>
+        <div class="muted">Channel: ${escapeHtml(n.channel)} &middot; Email: ${escapeHtml(n.emailStatus)}</div>
+        ${n.read ? '' : `<button class="secondary" data-id="${n.id}" style="margin-top:8px">Mark as read</button>`}
+      </div>`).join('') || '<p class="muted">No notifications yet.</p>';
+  }
+
+  items.onclick = async (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    await api(`/user/notifications/${id}/read`, { method: 'POST' });
+    await load();
+  };
+  load().catch((err) => items.textContent = err.message);
+</script>
+</body></html>

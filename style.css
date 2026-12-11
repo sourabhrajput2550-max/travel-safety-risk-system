@@ -1,0 +1,29 @@
+:root { --bg:#f4f7fb; --card:#fff; --ink:#1d2939; --muted:#667085; --brand:#1565c0; --low:#2e7d32; --mod:#f9a825; --high:#c62828; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+header nav a { color:#fff; margin-left:14px; text-decoration:none; font-weight:500; }
+main { max-width:1000px; margin:24px auto; padding:0 16px; }
+.card { background:var(--card); border-radius:10px; padding:20px; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:18px; }
+h1 { font-size:1.6rem; margin:0 0 12px; } h2 { font-size:1.2rem; margin:0 0 10px; }
+input, select, textarea, button { font:inherit; padding:9px 12px; border:1px solid #cfd8e3; border-radius:6px; }
+textarea { width:100%; min-height:70px; }
+button { background:var(--brand); color:#fff; border:none; cursor:pointer; font-weight:600; }
+button.secondary { background:#fff; color:var(--brand); border:1px solid var(--brand); }
+button.danger { background:var(--high); }
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+.row > * { flex:1 1 180px; }
+.row > button { flex:0 0 auto; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+.badge { display:inline-block; padding:4px 10px; border-radius:999px; color:#fff; font-weight:600; font-size:.85rem; }
+.Low { background:var(--low); } .Moderate { background:var(--mod); color:#222 !important; } .High { background:var(--high); }
+.meter { height:10px; background:#e4e9f0; border-radius:6px; overflow:hidden; }
+.meter > span { display:block; height:100%; background:var(--brand); }
+table { width:100%; border-collapse:collapse; font-size:.92rem; }
+th, td { text-align:left; padding:8px; border-bottom:1px solid #eaeef3; vertical-align:top; }
+.muted { color:var(--muted); font-size:.9rem; }
+.error { color:var(--high); min-height:1.2em; }
+.success { color:var(--low); min-height:1.2em; }
+.hidden { display:none !important; }
+ul.checklist li { margin-bottom:6px; }
+@media (max-width:600px) { header nav a { margin-left:8px; } }

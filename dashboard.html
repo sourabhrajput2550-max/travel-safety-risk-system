@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Risk Dashboard - TravelSafe</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>TravelSafe Risk</strong><nav id="nav"></nav></header>
+<main>
+  <div class="card">
+    <h1>Destination Search</h1>
+    <div class="row"><input id="q" placeholder="Search city or country"><button id="search">Search</button></div>
+    <div id="list" class="grid"></div>
+  </div>
+  <div class="card hidden" id="detail">
+    <div class="row" style="justify-content:space-between">
+      <h1 id="dName"></h1><span id="dLevel"></span>
+    </div>
+    <p class="muted" id="dMeta"></p>
+    <div class="meter"><span id="dMeter"></span></div>
+    <p><strong>Overall risk score:</strong> <span id="dScore"></span>/100</p>
+    <h2>Category alerts</h2>
+    <div class="grid" id="categories"></div>
+    <h2 style="margin-top:20px">Emergency numbers</h2>
+    <p id="emergency" class="muted"></p>
+    <h2>Safety checklist</h2>
+    <ul class="checklist" id="checklist"></ul>
+    <h2>Score history</h2>
+    <table><thead><tr><th>Date</th><th>Level</th><th>Note</th></tr></thead><tbody id="history"></tbody></table>
+    <h2 style="margin-top:20px">Plan or subscribe</h2>
+    <div class="row">
+      <button id="toPlan">Save travel plan</button>
+      <button class="secondary" id="toAlerts">Subscribe to alerts</button>
+    </div>
+  </div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  const user = requireLogin();
+  if (user) renderNav(user);
+  let currentId = null;
+
+  async function loadList() {
+    const { destinations } = await api(`/destinations?q=${encodeURIComponent(q.value)}`);
+    list.innerHTML = destinations.map((d) =>
+      `<div class="card" style="margin:0;cursor:pointer" data-id="${escapeHtml(d.id)}"><strong>${escapeHtml(d.name)}</strong><div class="muted">${escapeHtml(d.country)}</div></div>`
+    ).join('') || '<p class="muted">No destinations match.</p>';
+  }
+
+  async function openDestination(id) {
+    currentId = id;
+    const d = await api(`/destinations/${encodeURIComponent(id)}`);
+    detail.classList.remove('hidden');
+    dName.textContent = `${d.name}, ${d.country}`;
+    dLevel.innerHTML = levelBadge(d.level);
+    dMeta.textContent = `Last updated ${new Date(d.updatedAt).toLocaleString()}`;
+    dScore.textContent = d.overall;
+    dMeter.style.width = `${d.overall}%`;
+    categories.innerHTML = Object.entries(d.categories).map(([key, c]) => `
+      <div class="card" style="margin:0">
+        <div class="row" style="justify-content:space-between"><strong style="text-transform:capitalize">${escapeHtml(key)}</strong>${levelBadge(c.level)}</div>
+        <p>${escapeHtml(c.description)}</p>
+        <div class="muted">Severity: ${escapeHtml(c.label)} &middot; Source: ${escapeHtml(c.source)}</div>
+      </div>`).join('');
+    emergency.textContent = Object.entries(d.emergency).map(([k, v]) => `${k}: ${v}`).join(' | ');
+    checklist.innerHTML = d.checklist.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+    history.innerHTML = d.history.map((h) => `<tr><td>${new Date(h.at).toLocaleDateString()}</td><td>${escapeHtml(h.level)}</td><td>${escapeHtml(h.note)}</td></tr>`).join('')
+      || '<tr><td colspan="3" class="muted">No history yet.</td></tr>';
+    detail.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  list.onclick = (e) => { const card = e.target.closest('[data-id]'); if (card) openDestination(card.dataset.id); };
+  search.onclick = loadList;
+  q.onkeydown = (e) => { if (e.key === 'Enter') loadList(); };
+  toPlan.onclick = () => { location.href = `plans.html?destination=${encodeURIComponent(currentId)}`; };
+  toAlerts.onclick = () => { location.href = `alerts.html?destination=${encodeURIComponent(currentId)}`; };
+  loadList();
+</script>
+</body></html>

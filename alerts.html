@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alert Settings - TravelSafe</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<header><strong>TravelSafe Risk</strong><nav id="nav"></nav></header>
+<main>
+  <div class="card">
+    <h1>Alert Settings</h1>
+    <p class="muted">Choose destinations and categories you want email and in-app warnings for.</p>
+    <div class="row">
+      <select id="dest"></select>
+      <select id="cat">
+        <option value="all">All categories</option>
+        <option value="weather">Weather</option>
+        <option value="health">Health</option>
+        <option value="political">Political</option>
+        <option value="disaster">Natural disaster</option>
+      </select>
+      <button id="add">Subscribe</button>
+    </div>
+    <p class="error" id="error"></p>
+  </div>
+  <div class="card">
+    <h2>Active subscriptions</h2>
+    <table><thead><tr><th>Destination</th><th>Category</th><th></th></tr></thead><tbody id="subs"></tbody></table>
+  </div>
+</main>
+<script src="js/common.js"></script>
+<script>
+  const user = requireLogin();
+  if (user) renderNav(user);
+  const names = {};
+
+  async function load() {
+    const { destinations } = await api('/destinations');
+    dest.innerHTML = destinations.map((d) => { names[d.id] = d.name; return `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}, ${escapeHtml(d.country)}</option>`; }).join('');
+    const preset = new URLSearchParams(location.search).get('destination');
+    if (preset) dest.value = preset;
+    await refresh();
+  }
+
+  async function refresh() {
+    const { subscriptions } = await api('/user/subscriptions');
+    const active = subscriptions.filter((s) => s.active);
+    subs.innerHTML = active.map((s) => `<tr><td>${escapeHtml(names[s.destinationId] || s.destinationId)}</td><td style="text-transform:capitalize">${escapeHtml(s.category)}</td><td><button class="danger" data-id="${s.id}">Remove</button></td></tr>`).join('')
+      || '<tr><td colspan="3" class="muted">No subscriptions yet.</td></tr>';
+  }
+
+  add.onclick = async () => {
+    error.textContent = '';
+    try { await api('/user/subscriptions', { method: 'POST', body: { destinationId: dest.value, category: cat.value } }); await refresh(); }
+    catch (err) { error.textContent = err.message; }
+  };
+  subs.onclick = async (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    await api(`/user/subscriptions/${id}`, { method: 'DELETE' });
+    await refresh();
+  };
+  load().catch((err) => error.textContent = err.message);
+</script>
+</body></html>
